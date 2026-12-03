@@ -477,8 +477,11 @@ export const FakePlugin = async ({ client, magpie }) => ({
     // account's name/uid, so two of one name tell apart), and the
     // answer said by the key: ck-claim gives 50 on a 3-day streak, ck-done
     // is in already, ck-captcha is asked a captcha, ck-throw can't reach
-    // the vendor, ck-odd answers no outcome magpie knows, and ck-until
-    // answers what the test wrote to <FAKE_CHECKIN>.until ({outcome, until})
+    // the vendor, ck-odd answers no outcome magpie knows, ck-until
+    // answers what the test wrote to <FAKE_CHECKIN>.until ({outcome, until}),
+    // ck-expired fails saying its sign-in expired (as Qoder's does when its
+    // refresh is refused), and ck-gone throws an error that says so
+    // (signIn on the error, as a fetch hook's does)
     ...(process.env.FAKE_CHECKIN
       ? {
           checkin: async (getAuth) => {
@@ -505,6 +508,10 @@ export const FakePlugin = async ({ client, magpie }) => ({
                 return { outcome: "yes", message: "the daily credits were refreshed" }
               case "ck-until":
                 return JSON.parse(fs.readFileSync(process.env.FAKE_CHECKIN + ".until", "utf8"))
+              case "ck-expired":
+                return { outcome: "failed", message: "FakeCo sign-in has expired", signIn: "expired" }
+              case "ck-gone":
+                throw Object.assign(new Error("FakeCo refused the refresh"), { signIn: "expired" })
             }
             return { outcome: "inactive" }
           },
